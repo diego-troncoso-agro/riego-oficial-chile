@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riego Oficial Chile — v2</title>
+<meta name="description" content="Calculadora de demanda hídrica, suelo, frecuencia y tiempo de riego, pérdidas de carga y selección de bombas. Parámetros por cultivo, datos de campo.">
+<style>
+:root{--verde:#1b6b3a;--verde2:#2e8b57;--azul:#0b5e7a;--fondo:#f4f7f3;--tarjeta:#ffffff;--texto:#1c2b21;--muted:#5a6b5e;--borde:#d8e2d9;--alerta:#8a5a00;--alerta-bg:#fff4d6;--ok:#1b6b3a;--no:#a12722}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--texto);line-height:1.5}
+header{background:var(--verde);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:1.45rem;line-height:1.2}
+header p{margin:6px 0 0;font-size:.95rem;opacity:.95}
+.badge{display:inline-block;background:#fff;color:var(--verde);font-weight:700;font-size:.75rem;padding:2px 8px;border-radius:20px;margin-top:8px}
+nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--borde);overflow-x:auto;white-space:nowrap;padding:6px 8px}
+nav a{display:inline-block;padding:7px 10px;margin-right:4px;color:var(--verde);text-decoration:none;font-weight:600;font-size:.9rem;border-radius:20px}
+nav a:hover{background:#e6f0e8}
+main{max-width:760px;margin:0 auto;padding:14px 14px 60px}
+section{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 4px;font-size:1.2rem;color:var(--verde)}
+h3{margin:18px 0 6px;font-size:1rem;color:var(--azul)}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+label{display:block;font-size:.88rem;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #b9c9bb;border-radius:9px;font-size:1rem;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--verde2);border-color:var(--verde2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:560px){.grid4{grid-template-columns:repeat(4,1fr)}}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 14px;font-size:.95rem;font-weight:700}
+.btn{background:var(--verde);color:#fff;width:100%;margin-top:12px}
+.btn2{background:#e6f0e8;color:var(--verde);width:100%;margin-top:8px}
+.btn-sm{width:auto;padding:7px 10px;font-size:.85rem;margin:4px 4px 0 0}
+.result{background:#eef6ee;border:1px solid #cfe3d2;border-radius:10px;padding:12px;margin-top:12px}
+.result p{margin:4px 0}
+.big{font-size:1.35rem;font-weight:800;color:var(--verde)}
+.note{background:var(--alerta-bg);border:1px solid #e8cf8f;border-radius:10px;padding:10px 12px;font-size:.88rem;margin:10px 0}
+.note b{color:var(--alerta)}
+.warn{color:var(--no);font-weight:700}
+.ok{color:var(--ok);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
+th,td{border:1px solid var(--borde);padding:6px;text-align:left}
+th{background:#eef6ee}
+.formula{background:#f0f4f1;border-radius:8px;padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;overflow-x:auto;margin:8px 0}
+small{color:var(--muted)}
+footer{max-width:760px;margin:0 auto;padding:0 14px 40px;color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.78rem;font-weight:700}
+.pill-ok{background:#dff0df;color:var(--ok)}
+.pill-no{background:#fbe3e1;color:var(--no)}
+.pill-mid{background:#fff4d6;color:var(--alerta)}
+.check{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+.check input{width:auto;margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+<h1>💧 Riego Oficial Chile — v2</h1>
+<p>Demanda hídrica, suelo, frecuencia y tiempo de riego, pérdidas de carga y selección de bombas. Parámetros trazables a fuentes oficiales.</p>
+<span class="badge">v2 · GitHub Pages · móvil primero</span>
+</header>
+<nav>
+<a href="#demanda">1 · Demanda</a><a href="#suelo">2 · Suelo</a><a href="#frecuencia">3 · Frecuencia</a><a href="#perdidas">4 · Pérdidas</a><a href="#bombas">5 · Bombas</a><a href="#campo">6 · Datos de campo</a><a href="#fuentes">Fuentes</a>
+</nav>
+<main>
+
+<!-- ============ 1. DEMANDA HÍDRICA ============ -->
+<section id="demanda">
+<h2>1 · Demanda hídrica</h2>
+<p class="sub">ETC = ETo × Kc &nbsp;·&nbsp; DBC = ETC ÷ eficiencia &nbsp;·&nbsp; Superficie máxima = DHP × 8,64 ÷ DBC. Fórmulas del inventario §3.1 (ramo DSR0010, Duoc UC).</p>
+<div class="note"><b>Regla de Diego:</b> los datos de tomate y frutales <b>no</b> son datos generales: dependen del cultivo. Aquí los Kc y ETo son <b>campos editables por cultivo</b>. Los valores que carga el selector son solo <b>ejemplos de los ejercicios</b>, siempre editables, y los datos reales entran desde el campo (sección 6).</div>
+
+<label for="cultivo">Cultivo (carga un ejemplo editable)</label>
+<select id="cultivo">
+<option value="personalizado">— Personalizado / dato de campo —</option>
+<option value="papa" selected>Papa — Los Tilos / Equipo Rocket (ejemplo)</option>
+<option value="maiz">Maíz choclero — Las Cabras (ejemplo)</option>
+<option value="manzano">Manzano — Los Niches (ejemplo)</option>
+<option value="arandano">Arándano — Rengo (ejemplo)</option>
+<option value="palto">Palto — Curacaví (ejemplo)</option>
+<option value="nogal">Nogal — Curacaví / Tarea 1 (ejemplo)</option>
+<option value="tomate">Tomate Colono (ejemplo parcial)</option>
+<option value="claveles">Claveles en invernadero (ejemplo parcial)</option>
+</select>
+<p><small id="cultivoNota">Ejemplo: papa, Kc sep–dic 0,45 / 0,8 / 1,15 / 0,85 (CLASE_1 p. 24); ETo nov 140,65 mm/mes (Equipo Rocket). Los Kc del inventario son mensuales sep–dic; aquí se mapean a etapas como ejemplo editable, no como equivalencia oficial.</small></p>
+
+<div class="grid2">
+<div><label for="etoValor">ETo</label><input id="etoValor" type="number" step="0.01" min="0" value="140.65"></div>
+<div><label for="etoUnidad">Unidad de ETo</label><select id="etoUnidad"><option value="mes" selected>mm/mes</option><option value="dia">mm/día</option></select></div>
+</div>
+<div class="grid2">
+<div><label for="etoDias">Días del mes (si ETo es mensual)</label><input id="etoDias" type="number" step="1" min="1" max="31" value="30"></div>
+<div><label for="etapa">Etapa del cultivo</label><select id="etapa"><option value="0">Inicial</option><option value="1">Desarrollo</option><option value="2" selected>Media</option><option value="3">Final / maduración</option></select></div>
+</div>
+
+<h3>Kc por etapa (editable — dato por cultivo)</h3>
+<div class="grid4">
+<div><label for="kc0">Inicial</label><input id="kc0" type="number" step="0.01" min="0" value="0.45"></div>
+<div><label for="kc1">Desarrollo</label><input id="kc1" type="number" step="0.01" min="0" value="0.8"></div>
+<div><label for="kc2">Media</label><input id="kc2" type="number" step="0.01" min="0" value="1.15"></div>
+<div><label for="kc3">Final</label><input id="kc3" type="number" step="0.01" min="0" value="0.85"></div>
+</div>
+
+<div class="grid2">
+<div><label for="eficiencia">Eficiencia de riego (ER)</label><select id="eficiencia"><option value="0.9" selected>Goteo — 0,90</option><option value="0.85">Microaspersión — 0,85</option><option value="0.6">Surcos tipo californiano — 0,60</option><option value="custom">Otra (editar abajo)</option></select></div>
+<div><label for="eficienciaValor">ER (decimal)</label><input id="eficienciaValor" type="number" step="0.01" min="0.01" max="1" value="0.9"></div>
+</div>
+<label for="dhp">Disponibilidad hídrica del predio, DHP (lt/s)</label>
+<input id="dhp" type="number" step="0.1" min="0" value="6">
+<label for="psSomb">Porcentaje de sombreamiento, PS (opcional, DHC = ETC × PS)</label>
+<input id="psSomb" type="number" step="0.01" min="0" max="1" value="1">
+<p><small>PS no tiene valor numérico en los archivos (§4.3 punto 17). Si no se aplica, dejar en 1.</small></p>
+<button class="btn" onclick="calcDemanda()">Calcular demanda</button>
+<div class="result" id="resDemanda" hidden></div>
+<p><small>Fuente ETo citada en los archivos: agromet.inia.cl. Los Kc/ETo de la app v1 no se pudieron verificar desde fuera; si tus valores difieren, edítalos aquí y guárdalos en Datos de campo.</small></p>
+</section>
+
+<!-- ============ 2. SUELO ============ -->
+<section id="suelo">
+<h2>2 · Suelo y lámina neta</h2>
+<p class="sub">LN = ((CC − PMP) ÷ 100) × Da × Ps × (1 − Pd) &nbsp;·&nbsp; FR = (LN × Cr) ÷ ETC. Inventario §3.1 y §3.2.</p>
+<div class="note"><b>Vacío en las láminas:</b> Ps, Pd y Cr <b>no están definidos</b> en el material (§4.3 punto 17) y <b>no hay ningún valor de AFA</b> (agua fácilmente aprovechable) ni umbral de agotamiento por cultivo en los 16 archivos. En esta v2, Ps se usa como profundidad radicular efectiva (mm), Pd como fracción a descontar (0 si no aplica) y Cr como fracción de la lámina a reponer — todos <b>editables y como dato de campo</b>. No los tomes como valores oficiales.</div>
+
+<label for="textura">Textura del suelo (tabla CLASE_1 p. 15 — valores medios)</label>
+<select id="textura">
+<option value="arenoso">Arenoso — Da 1,65 · CC 9% · PMP 4%</option>
+<option value="franco-arenoso">Franco-arenoso — Da 1,50 · CC 14% · PMP 6%</option>
+<option value="franco" selected>Franco — Da 1,25 · CC 19,5% · PMP 10%</option>
+<option value="franco-arcilloso">Franco-arcilloso — Da 1,25 · CC 27% · PMP 13%</option>
+<option value="arcillo-arenoso">Arcillo-arenoso — Da 1,30 · CC 31% · PMP 15%</option>
+<option value="arcilloso">Arcilloso — Da 1,30 · CC 35% · PMP 17%</option>
+</select>
+<div class="grid4">
+<div><label for="da">Da (g/cm³)</label><input id="da" type="number" step="0.01" value="1.25"></div>
+<div><label for="cc">CC (%)</label><input id="cc" type="number" step="0.1" value="19.5"></div>
+<div><label for="pmp">PMP (%)</label><input id="pmp" type="number" step="0.1" value="10"></div>
+<div><label for="psProf">Ps · profundidad (mm)</label><input id="psProf" type="number" step="1" value="400"></div>
+</div>
+<p><small>Ejemplo de la lámina: suelo arcilloso vs arenoso a 40 cm. La profundidad es dato de campo según cultivo y suelo.</small></p>
+<div class="grid2">
+<div><label for="pd">Pd · fracción a descontar (0–1)</label><input id="pd" type="number" step="0.01" min="0" max="0.99" value="0"></div>
+<div><label for="cr">Cr · fracción de LN a reponer</label><input id="cr" type="number" step="0.01" min="0" max="1" placeholder="ej.: 0,50 — dato de campo"></div>
+</div>
+<div class="grid2">
+<div><label for="etcSuelo">ETC (mm/día) — se trae del módulo 1</label><input id="etcSuelo" type="number" step="0.01" min="0" value="5.39"></div>
+<div><label for="erSuelo">Eficiencia de riego (para LB)</label><input id="erSuelo" type="number" step="0.01" min="0.01" max="1" value="0.9"></div>
+</div>
+<label for="afa">AFA / umbral de agotamiento (mm) — dato de campo, opcional</label>
+<input id="afa" type="number" step="0.1" min="0" placeholder="Sin dato verificado en los archivos">
+<button class="btn" onclick="calcSuelo()">Calcular LN y frecuencia</button>
+<div class="result" id="resSuelo" hidden></div>
+<p><small>Modos: reponer ETC diaria (alta frecuencia, todos los días) o reponer LN (baja frecuencia). Objetivo en ambos: llegar a capacidad de campo. LB = LN ÷ ER es la forma habitual; en los archivos no se explicita LB = LN/ER, se marca como supuesto.</small></p>
+</section>
+
+<!-- ============ 3. FRECUENCIA Y TIEMPO ============ -->
+<section id="frecuencia">
+<h2>3 · Frecuencia y tiempo de riego</h2>
+<p class="sub">pp equipo = Qe × nº líneas ÷ (DEE × DEH) &nbsp;·&nbsp; TRD = DB ÷ pp &nbsp;·&nbsp; Nº sectores = TF ÷ TRD &nbsp;·&nbsp; Caudal/sector = sup./sector × pp ÷ 0,36. Inventario §3.1.</p>
+<div class="grid2">
+<div><label for="qe">Caudal del emisor, Qe (lt/hr)</label><input id="qe" type="number" step="0.1" min="0" value="2"></div>
+<div><label for="nlineas">Nº líneas por hilera</label><input id="nlineas" type="number" step="1" min="1" value="1"></div>
+</div>
+<div class="grid2">
+<div><label for="dee">Distancia entre emisores, DEE (m)</label><input id="dee" type="number" step="0.01" min="0.01" value="0.3"></div>
+<div><label for="deh">Distancia entre hileras, DEH (m)</label><input id="deh" type="number" step="0.01" min="0.01" value="1.2"></div>
+</div>
+<div class="grid2">
+<div><label for="db">Demanda bruta, DB (mm/día) — se trae del módulo 1</label><input id="db" type="number" step="0.01" min="0" value="5.99"></div>
+<div><label for="lb">Lámina bruta, LB (mm) — opcional, del módulo 2</label><input id="lb" type="number" step="0.1" min="0" placeholder="Para TRD por riego"></div>
+</div>
+<div class="grid2">
+<div><label for="tf">Tiempo de funcionamiento, TF (hr/día)</label><input id="tf" type="number" step="0.1" min="0" value="10"></div>
+<div><label for="sup">Superficie total (ha)</label><input id="sup" type="number" step="0.01" min="0" value="15"></div>
+</div>
+<button class="btn2" onclick="cargarEjemploFrecuencia('rocket')">Cargar ejemplo: Equipo Rocket (15 ha, 9 sectores)</button>
+<button class="btn2" onclick="cargarEjemploFrecuencia('dmsr')">Cargar ejemplo: DMSR 1.5 (5 ha, 8 sectores)</button>
+<button class="btn" onclick="calcFrecuencia()">Calcular frecuencia y tiempo</button>
+<div class="result" id="resFrecuencia" hidden></div>
+<p><small>Ejemplos verificados en el inventario: Equipo Rocket — pp 5,56 mm/hr, TRD 1,08 hr/día, TF 10 hr/día, 9 sectores, caudal/sector 25,72 lt/s. DMSR 1.5 — pp 5,56 mm/hr, TRD 1,4 hr/día, TF 12 hr/día, 8 sectores, caudal/sector 9,65 lt/s.</small></p>
+</section>
+
+<!-- ============ 4. PÉRDIDAS DE CARGA Y CABEZAL ============ -->
+<section id="perdidas">
+<h2>4 · Pérdidas de carga y cabezal</h2>
+<p class="sub">Hazen-Williams: hf = (10,674 ÷ D<sup>4,871</sup>) × (Q ÷ C)<sup>1,852</sup> &nbsp;·&nbsp; Salidas múltiples: hfs = hf × F (Christiansen). Inventario §3.4.</p>
+
+<h3>4.1 Pérdida en el cabezal — limpio / sucio</h3>
+<p class="sub">Tabla MODELOS p. 1 (m.c.a.). Regla del ramo: diseñar siempre con filtros sucios.</p>
+<label for="estadoFiltro">Estado de los filtros</label>
+<select id="estadoFiltro"><option value="sucio" selected>Sucio (diseño)</option><option value="limpio">Limpio</option></select>
+<div id="listaCabezal"></div>
+<div class="result"><p>Pérdida total en cabezal: <span class="big" id="hfCabezalOut">—</span> m.c.a.</p><p><small>Hidrociclón 5,0/5,0 · Arena 4,0/8,0 · Malla 2,0/5,0 · Disco 3,0/6,0 · Venturi 8,0/8,0 · Medidor 1,5/1,5 · Válvulas y accesorios 2,0/2,0.</small></p></div>
+
+<h3>4.2 Hazen-Williams (tubería ciega)</h3>
+<div class="grid2">
+<div><label for="hwQ">Caudal Q (lt/s)</label><input id="hwQ" type="number" step="0.1" min="0" value="25.7"></div>
+<div><label for="hwD">Diámetro interno D (mm)</label><input id="hwD" type="number" step="0.1" min="1" value="162.8"></div>
+</div>
+<div class="grid2">
+<div><label for="hwC">C de rugosidad (PVC = 150)</label><input id="hwC" type="number" step="1" min="1" value="150"></div>
+<div><label for="hwL">Longitud L (m)</label><input id="hwL" type="number" step="1" min="0" value="120"></div>
+</div>
+<button class="btn" onclick="calcHW()">Calcular Hazen-Williams</button>
+<div class="result" id="resHW" hidden></div>
+<p><small>Ejemplo verificado: Ø162,8 mm, Q 25,7 lt/s, 120 m → hf 0,00782 m.c.a./m, pérdida 0,94 m.c.a. (Equipo Rocket).</small></p>
+
+<h3>4.3 Salidas múltiples — factor de Christiansen</h3>
+<div class="grid2">
+<div><label for="cmN">Nº de salidas, N</label><input id="cmN" type="number" step="1" min="1" value="65"></div>
+<div><label for="cmHf">hf sin salidas (m.c.a.)</label><input id="cmHf" type="number" step="0.01" min="0" value="15.67"></div>
+</div>
+<button class="btn" onclick="calcChristiansen()">Calcular F y hfs</button>
+<div class="result" id="resCM" hidden></div>
+<p><small>F = 1/(m+1) + 1/(2N) + (m−1)<sup>0,5</sup>/(6N²), m = 1,852. Ejemplo DMSR 1.5: N = 65, F ≈ 0,358, hfs ≈ 5,61 m.c.a. Supuestos: S constante, q constante, So = S, caudal 0 tras la última salida, material y diámetro constantes.</small></p>
+
+<h3>4.4 Presión de cabezal y ADT</h3>
+<div class="grid2">
+<div><label for="pEmisor">Presión del emisor (m.c.a.)</label><input id="pEmisor" type="number" step="0.1" min="0" value="10"></div>
+<div><label for="hfLat">Pérdida en laterales (m.c.a.)</label><input id="hfLat" type="number" step="0.1" min="0" value="6"></div>
+</div>
+<div class="grid2">
+<div><label for="hfMat">Pérdida en matrices (m.c.a.)</label><input id="hfMat" type="number" step="0.1" min="0" value="4"></div>
+<div><label for="valvula">Válvula de sector (m.c.a.)</label><input id="valvula" type="number" step="0.1" min="0" value="3"></div>
+</div>
+<div class="grid2">
+<div><label for="desnivel">Desnivel (± m; + si el sector está más alto)</label><input id="desnivel" type="number" step="0.1" value="0"></div>
+<div><label for="hfImp">Pérdidas de impulsión (m.c.a.)</label><input id="hfImp" type="number" step="0.1" min="0" value="0"></div>
+</div>
+<div class="grid2">
+<div><label for="hSuc">Altura de succión (m)</label><input id="hSuc" type="number" step="0.1" min="0" value="2.5"></div>
+<div><label for="hfSuc">Pérdidas en succión (m.c.a.)</label><input id="hfSuc" type="number" step="0.1" min="0" value="0.5"></div>
+</div>
+<button class="btn2" onclick="cargarEjemploCabezal()">Cargar ejemplo trabajado: cabezal 31,5 m.c.a. / ADT 34,5 m.c.a.</button>
+<button class="btn" onclick="calcCabezal()">Calcular cabezal y ADT</button>
+<div class="result" id="resCabezal" hidden></div>
+<p><small>Ejemplo Clase_6: gotero 10,0 + laterales 6,0 + matriz 4,0 + válvula 3,0 + filtro de malla sucio 5,0 + medidor/accesorios 3,5 = <b>31,5 m.c.a. (≈ 3,1 bar)</b>; ADT = 31,5 + 0,5 + 2,5 = <b>34,5 m.c.a.</b> — ese ejemplo no incluye impulsión ni desnivel. Conversión usada: 1 bar = 10,2 m.c.a. (Clase_6); en Clase_2/3 se usa 10 m.c.a. como aproximación.</small></p>
+<h3>Presiones de trabajo de emisores (referenciales)</h3>
+<table><tr><th>Emisor</th><th>Clase_6 (m.c.a. / bar)</th><th>Clase_3 (bar)</th></tr>
+<tr><td>Cinta / goteo</td><td>5–10 / 0,5–1,0</td><td>0,7–1,5</td></tr>
+<tr><td>Gotero autocompensado</td><td>10–30 / 1,0–3,0</td><td>—</td></tr>
+<tr><td>Microaspersor</td><td>15–25 / 1,5–2,5</td><td>1–2</td></tr>
+<tr><td>Aspersor de cobertura</td><td>25–40 / 2,5–4,0</td><td>3–5 (agrícola)</td></tr>
+<tr><td>Aspersor grande / cañón</td><td>40–70 / 4,0–7,0</td><td>4–7</td></tr></table>
+<p><small>Las dos tablas difieren: son rangos de fuentes distintas. Verificar siempre la presión nominal del fabricante.</small></p>
+</section>
+
+<!-- ============ 5. BOMBAS ============ -->
+<section id="bombas">
+<h2>5 · Selección de bombas</h2>
+<p class="sub">Procedimiento Clase_7.1: Q de diseño y ADT → descarte por rango de placa → punto real en la curva → NPSH → motor. Potencia: P (HP) = Q × H ÷ (75 × ηM × ηB).</p>
+<div class="note"><b>Curvas:</b> los valores H–Q de las curvas Pedrollo del PDF son <b>lectura visual aproximada</b> (el PDF no trae puntos tabulares). Esta v2 filtra solo por <b>rango de placa</b> de las fichas Koslan (Clase_7.1) y estima la altura a ese caudal por <b>interpolación lineal entre los extremos de placa</b>, marcada como aproximación. Para comprar, verificar siempre en la <b>ficha oficial Koslan</b> (services.koslan.cl).</div>
+<div class="grid2">
+<div><label for="bQ">Caudal de diseño Q (lt/s)</label><input id="bQ" type="number" step="0.1" min="0" value="19.8"></div>
+<div><label for="bADT">Altura dinámica total, ADT (m.c.a.)</label><input id="bADT" type="number" step="0.1" min="0" value="34"></div>
+</div>
+<div class="grid2">
+<div><label for="etaM">Eficiencia del motor, ηM (decimal)</label><input id="etaM" type="number" step="0.01" min="0.1" max="1" value="0.85"></div>
+<div><label for="etaB">Eficiencia de la bomba, ηB (decimal)</label><input id="etaB" type="number" step="0.01" min="0.1" max="1" value="0.75"></div>
+</div>
+<h3>NPSH disponible</h3>
+<p class="sub">NPSHd = Patm − Pv − hs − hf succión (Clase_6). Margen: en Clase_5 es NPSHd &gt; NPSHr + 0,6 m; en Clase_6, NPSHd − NPSHr ≥ 0,5 m. Aquí puedes elegir el margen exigido.</p>
+<div class="grid2">
+<div><label for="altitud">Altitud del predio (Patm)</label><select id="altitud">
+<option value="10.33">0 m — 10,33 m</option><option value="10.16">150 m — 10,16 m</option><option value="9.98">300 m — 9,98 m</option><option value="9.58" selected>600 m — 9,58 m</option><option value="9.12">1.000 m — 9,12 m</option><option value="8.64">1.500 m — 8,64 m</option><option value="8.08">2.000 m — 8,08 m</option><option value="7.1">3.000 m — 7,10 m</option>
+</select></div>
+<div><label for="pv">Presión de vapor Pv (m) — 20 °C = 0,24 · 40 °C = 0,75</label><input id="pv" type="number" step="0.01" min="0" value="0.24"></div>
+</div>
+<div class="grid2">
+<div><label for="hs">Altura de succión hs (m, + si la bomba está sobre el agua)</label><input id="hs" type="number" step="0.1" value="3"></div>
+<div><label for="hfSucB">Pérdidas en succión (m.c.a.)</label><input id="hfSucB" type="number" step="0.1" min="0" value="0.8"></div>
+</div>
+<div class="grid2">
+<div><label for="npshr">NPSH requerido NPSHr (m) — dato del fabricante</label><input id="npshr" type="number" step="0.1" min="0" placeholder="Ej.: 3,5 — dato de campo / ficha"></div>
+<div><label for="margen">Margen NPSH exigido (m)</label><select id="margen"><option value="0.5" selected>0,5 m (Clase_6)</option><option value="0.6">0,6 m (Clase_5)</option><option value="1">1,0 m (Clase_7.1 ej. 2)</option></select></div>
+</div>
+<button class="btn2" onclick="cargarEjemploBomba()">Cargar ejemplo: ejercicio guiado Clase_7.1 (16 ha, Q ≈ 19,8 lt/s, ADT ≈ 34 m)</button>
+<button class="btn" onclick="calcBombas()">Filtrar bombas y calcular potencia y NPSH</button>
+<div class="result" id="resBombas" hidden></div>
+<table id="tablaBombas"><tr><th>Modelo</th><th>Caudal (lt/min)</th><th>Altura placa (m)</th><th>Uso</th><th>¿Calza?</th></tr></table>
+<p><small>Altura máxima de succión declarada: 7 m en todos los modelos de superficie para agua limpia (Clase_7.1). Velocidad de diseño: descarga 1,5 m/s; succión 0,5 m/s (DMSR 1.3 / Equipo Rocket) — en DMSR 1.5 figura 1,0 m/s, conflicto sin resolver en los archivos.</small></p>
+<h3>Otras curvas en el material (solo referencia visual)</h3>
+<p><small>CP 250A/B, F 50/200C, F 50/200 AR/A/B/C, F 65/160A, CP 220AH, F 50/250D, NGA 1A/1B, familia PK, 4BLOCK 2 y CR multietapa: valores aproximados leídos de los gráficos, no programados en esta v2. No confundir F 50/250A (85–73 m) con F 50/250D (~50,5–37 m): son recortes distintos del mismo modelo.</small></p>
+</section>
+
+<!-- ============ 6. DATOS DE CAMPO ============ -->
+<section id="campo">
+<h2>6 · Datos de campo</h2>
+<p class="sub">Aquí entran los datos medidos en terreno, por cultivo y parcela. Se guardan solo en este navegador (localStorage), nada se envía a ningún servidor.</p>
+<div class="grid2">
+<div><label for="cNombre">Nombre de la parcela / predio</label><input id="cNombre" type="text" placeholder="Ej.: Parcela 1 — Buin"></div>
+<div><label for="cCultivo">Cultivo</label><input id="cCultivo" type="text" placeholder="Ej.: Papa"></div>
+</div>
+<div class="grid2">
+<div><label for="cEto">ETo (mm/día) — dato de campo / agromet.inia.cl</label><input id="cEto" type="number" step="0.01" min="0" placeholder="Ej.: 5,39"></div>
+<div><label for="cEtapa">Etapa</label><select id="cEtapa"><option>Inicial</option><option>Desarrollo</option><option selected>Media</option><option>Final / maduración</option></select></div>
+</div>
+<div class="grid4">
+<div><label for="cKc0">Kc Inicial</label><input id="cKc0" type="number" step="0.01" min="0"></div>
+<div><label for="cKc1">Kc Desarrollo</label><input id="cKc1" type="number" step="0.01" min="0"></div>
+<div><label for="cKc2">Kc Media</label><input id="cKc2" type="number" step="0.01" min="0"></div>
+<div><label for="cKc3">Kc Final</label><input id="cKc3" type="number" step="0.01" min="0"></div>
+</div>
+<div class="grid4">
+<div><label for="cDa">Da (g/cm³)</label><input id="cDa" type="number" step="0.01" min="0"></div>
+<div><label for="cCc">CC (%)</label><input id="cCc" type="number" step="0.1" min="0"></div>
+<div><label for="cPmp">PMP (%)</label><input id="cPmp" type="number" step="0.1" min="0"></div>
+<div><label for="cProf">Profundidad (mm)</label><input id="cProf" type="number" step="1" min="0"></div>
+</div>
+<div class="grid2">
+<div><label for="cAfa">AFA / umbral (mm)</label><input id="cAfa" type="number" step="0.1" min="0" placeholder="Sin dato verificado"></div>
+<div><label for="cNotas">Notas de campo</label><input id="cNotas" type="text" placeholder="Ej.: suelo franco, pozo a 30 m"></div>
+</div>
+<button class="btn" onclick="guardarCampo()">Guardar datos de campo</button>
+<button class="btn2" onclick="exportarCampo()">Exportar guardados (JSON)</button>
+<div id="listaCampo" style="margin-top:12px"></div>
+</section>
+
+<!-- ============ FUENTES ============ -->
+<section id="fuentes">
+<h2>Fuentes y advertencias</h2>
+<ul>
+<li>Material del ramo Diseño y Montaje de Sistemas de Riego (DSR0010), Duoc UC, Sede San Bernardo, docente Claudio Fuentes Reyes. Inventario completo: <code>inventario-contenido.md</code> (30 nov 2026, 16 archivos).</li>
+<li>Fuente de ETo citada en los archivos: <b>agromet.inia.cl</b>. Fichas de bombas: <b>services.koslan.cl</b> (Pedrollo, enlaces no verificados en vivo en el inventario).</li>
+<li><b>Sin dato verificado:</b> valores de AFA por cultivo; definiciones de Ps, Pd y Cr en LN/FR; puntos tabulares de las curvas de bombas (solo lectura visual aproximada); precios de Clase_5 (capturas sin fecha); ETo de papas Los Tilos y manzano Los Niches (remiten a agromet.inia.cl).</li>
+<li><b>Conflictos entre archivos (no resueltos):</b> 1 bar = 10 vs 10,2 m.c.a.; margen NPSH 0,5 vs 0,6 m (y 1 m en un ejercicio); velocidad de succión 0,5 vs 1,0 m/s; presiones de emisor Clase_3 vs Clase_6; Kc de papa en diciembre 0,85 vs 0,8. Esta v2 usa 10,2 m.c.a., margen elegible y succión 0,5 m/s, y lo indica en cada módulo.</li>
+<li>Los datos de tomate y frutales son <b>parámetros por cultivo</b>, nunca valores generales. Los datos reales entran desde el campo (sección 6).</li>
+</ul>
+<p><small>Riego Oficial Chile v2 — página estática para GitHub Pages. Para publicar: subir esta carpeta a un repositorio y activar Pages (rama main, carpeta raíz o /docs). Sin backend, sin cuentas, sin envío de datos.</small></p>
+</section>
+</main>
+<footer>Hecho a partir del inventario de riego de Diego (30 nov 2026). Si un valor de tu app actual difiere de estos ejemplos, manda el de campo: ese es el que vale.</footer>
+
+<script>
+"use strict";
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
+function fmt(x,d){if(x===null||x===undefined||isNaN(x)||!isFinite(x))return "—";return Number(x).toFixed(d===undefined?2:d);}
+function show(id,html){var el=document.getElementById(id);el.hidden=false;el.innerHTML=html;}
+
+/* ---------- 1. Demanda ---------- */
+var EJEMPLOS={
+papa:{nota:"Ejemplo: papa, Kc sep–dic 0,45 / 0,8 / 1,15 / 0,85 (CLASE_1 p. 24); ETo nov 140,65 mm/mes (Equipo Rocket). Los Kc del inventario son mensuales sep–dic; aquí se mapean a etapas como ejemplo editable, no como equivalencia oficial.",eto:140.65,unidad:"mes",kc:[0.45,0.8,1.15,0.85],er:0.9},
+maiz:{nota:"Ejemplo: maíz choclero, Las Cabras. ETo sep–dic 72,1 / 112,7 / 137,1 / 176,1 mm/mes; Kc 0,4 / 0,8 / 1,15 / 1,0. Surcos 60% en el ejercicio; aquí se deja goteo 0,90 editable.",eto:137.1,unidad:"mes",kc:[0.4,0.8,1.15,1.0],er:0.9},
+manzano:{nota:"Ejemplo: manzano, Los Niches. Kc sep–dic 0,7 / 0,8 / 0,96 / 1,0; microaspersión 85%. ETo no está en la lámina (agromet.inia.cl): queda como dato de campo.",eto:null,unidad:"mes",kc:[0.7,0.8,0.96,1.0],er:0.85},
+arandano:{nota:"Ejemplo: arándano, Rengo. ETo nov 148,7 / dic 170,3 / ene 159,8 mm/mes; Kc 0,85 / 1,05 / 1,2 (solo 3 valores). El Kc de Final queda como dato de campo.",eto:159.8,unidad:"mes",kc:[0.85,1.05,1.2,null],er:0.9},
+palto:{nota:"Ejemplo: palto, Curacaví. Kc 0,75 (enero, único valor conocido); ETo ene 217,11 mm/mes. Los demás Kc quedan como dato de campo.",eto:217.11,unidad:"mes",kc:[0.75,null,null,null],er:0.9},
+nogal:{nota:"Ejemplo: nogal, Curacaví / Tarea 1. Kc 1,05 (enero, único valor conocido); ETC 4,5 mm/día en enero (Tarea 1). Los demás Kc quedan como dato de campo.",eto:217.11,unidad:"mes",kc:[1.05,null,null,null],er:0.9},
+tomate:{nota:"Ejemplo parcial: tomate Colono. ETC máx 7 mm/día (Tarea 2.2); marco 1,2 × 0,3 m; goteo 1 lt/hr. No hay Kc en los archivos: todos los Kc son dato de campo.",eto:null,unidad:"dia",kc:[null,null,null,null],er:0.9},
+claveles:{nota:"Ejemplo parcial: claveles en invernadero (Trabajo 1). ETC máx 3,5 mm/día; TF 1,5 hr/día. No hay Kc en los archivos: dato de campo.",eto:null,unidad:"dia",kc:[null,null,null,null],er:0.9},
+personalizado:{nota:"Sin ejemplo cargado. Ingresa ETo y Kc medidos en campo (o de la fuente oficial que uses) y guárdalos en Datos de campo.",eto:null,unidad:"dia",kc:[null,null,null,null],er:0.9}
+};
+document.getElementById("cultivo").addEventListener("change",function(){
+var e=EJEMPLOS[this.value];if(!e)return;
+document.getElementById("cultivoNota").textContent=e.nota;
+if(e.eto!==null)document.getElementById("etoValor").value=e.eto;else document.getElementById("etoValor").value="";
+document.getElementById("etoUnidad").value=e.unidad;
+for(var i=0;i<4;i++){document.getElementById("kc"+i).value=e.kc[i]===null?"":e.kc[i];}
+document.getElementById("eficienciaValor").value=e.er;
+document.getElementById("eficiencia").value=String(e.er)==="0.9"?"0.9":String(e.er)==="0.85"?"0.85":String(e.er)==="0.6"?"0.6":"custom";
+});
+document.getElementById("eficiencia").addEventListener("change",function(){
+if(this.value!=="custom")document.getElementById("eficienciaValor").value=this.value;
+});
+function calcDemanda(){
+var eto=num("etoValor"),unidad=document.getElementById("etoUnidad").value,dias=num("etoDias")||30;
+var etapa=parseInt(document.getElementById("etapa").value,10);
+var kc=num("kc"+etapa),er=num("eficienciaValor"),dhp=num("dhp"),ps=num("psSomb");
+if(ps===null)ps=1;
+if(eto===null){show("resDemanda","<p class='warn'>Falta la ETo — dato de campo o agromet.inia.cl.</p>");return;}
+var etoDia=unidad==="mes"?eto/dias:eto;
+if(kc===null){show("resDemanda","<p class='warn'>Falta el Kc de la etapa seleccionada — es dato por cultivo, de campo. ETo diaria: "+fmt(etoDia)+" mm/día.</p>");return;}
+if(!er||er<=0||er>1){show("resDemanda","<p class='warn'>Revisa la eficiencia de riego (decimal entre 0 y 1).</p>");return;}
+var etc=etoDia*kc,dhc=etc*ps,dbc=dhc/er;
+var supMax=(dhp!==null&&dbc>0)?dhp*8.64/dbc:null;
+document.getElementById("etcSuelo").value=fmt(etc);
+document.getElementById("db").value=fmt(dbc);
+var html="<p>ETC = ETo × Kc = "+fmt(etoDia)+" × "+kc+" = <span class='big'>"+fmt(etc)+" mm/día</span></p>"
++"<p>DHC = ETC × PS = "+fmt(dhc)+" mm/día &nbsp;·&nbsp; DBC = DHC ÷ ER = <b>"+fmt(dbc)+" mm/día</b></p>"
++(supMax!==null?"<p>Superficie máxima = DHP × 8,64 ÷ DBC = <b>"+fmt(supMax)+" ha</b> (con DHP "+dhp+" lt/s)</p>":"<p><small>Ingresa el DHP para calcular la superficie máxima.</small></p>")
++"<p><small>Kc y ETo usados son los editables de arriba (ejemplo por cultivo). Si son de campo, guárdalos en la sección 6.</small></p>";
+show("resDemanda",html);
+}
+
+/* ---------- 2. Suelo ---------- */
+var SUELOS={"arenoso":{da:1.65,cc:9,pmp:4},"franco-arenoso":{da:1.5,cc:14,pmp:6},"franco":{da:1.25,cc:19.5,pmp:10},"franco-arcilloso":{da:1.25,cc:27,pmp:13},"arcillo-arenoso":{da:1.3,cc:31,pmp:15},"arcilloso":{da:1.3,cc:35,pmp:17}};
+document.getElementById("textura").addEventListener("change",function(){
+var s=SUELOS[this.value];document.getElementById("da").value=s.da;document.getElementById("cc").value=s.cc;document.getElementById("pmp").value=s.pmp;
+});
+function calcSuelo(){
+var cc=num("cc"),pmp=num("pmp"),da=num("da"),ps=num("psProf"),pd=num("pd"),cr=num("cr"),etc=num("etcSuelo"),er=num("erSuelo");
+if(pd===null)pd=0;
+if(cc===null||pmp===null||da===null||ps===null){show("resSuelo","<p class='warn'>Faltan CC, PMP, Da o profundidad (Ps).</p>");return;}
+var ln=((cc-pmp)/100)*da*ps*(1-pd);
+var html="<p>LN = ((CC − PMP) ÷ 100) × Da × Ps × (1 − Pd) = <span class='big'>"+fmt(ln,1)+" mm</span></p>";
+if(cr!==null&&etc!==null&&etc>0){html+="<p>FR = (LN × Cr) ÷ ETC = <b>"+fmt((ln*cr)/etc)+" días</b> (con Cr = "+cr+")</p>";}
+else{html+="<p><small>Para la frecuencia FR falta Cr (fracción de LN a reponer) y/o la ETC — ambos son datos de campo.</small></p>";}
+if(er!==null&&er>0){html+="<p>LB (supuesto habitual, no explicitado en los archivos) = LN ÷ ER = <b>"+fmt(ln/er,1)+" mm</b></p>";}
+var afa=num("afa");
+if(afa!==null&&etc!==null&&etc>0){html+="<p>Con AFA de campo ("+afa+" mm): frecuencia por AFA ≈ <b>"+fmt(afa/etc)+" días</b></p>";}
+else{html+="<p><small>AFA: <b>sin dato verificado</b> en los archivos. Si la mides en campo, ingrésala arriba y se calcula la frecuencia por AFA.</small></p>";}
+html+="<p><small>Ps, Pd y Cr no están definidos en las láminas: aquí Ps es profundidad radicular (mm), Pd la fracción a descontar y Cr la fracción de LN a reponer. Revísalos con tu docente antes de usarlos como definitivos.</small></p>";
+show("resSuelo",html);
+var lbEl=document.getElementById("lb");if(er!==null&&er>0)lbEl.value=fmt(ln/er,1);
+}
+
+/* ---------- 3. Frecuencia ---------- */
+function cargarEjemploFrecuencia(cual){
+if(cual==="rocket"){document.getElementById("qe").value=2;document.getElementById("nlineas").value=1;document.getElementById("dee").value=0.3;document.getElementById("deh").value=1.2;document.getElementById("db").value=5.99;document.getElementById("tf").value=10;document.getElementById("sup").value=15;}
+else{document.getElementById("qe").value=1;document.getElementById("nlineas").value=2;document.getElementById("dee").value=0.3;document.getElementById("deh").value=1.2;document.getElementById("db").value=7.78;document.getElementById("tf").value=12;document.getElementById("sup").value=5;}
+}
+function calcFrecuencia(){
+var qe=num("qe"),nl=num("nlineas"),dee=num("dee"),deh=num("deh"),db=num("db"),lb=num("lb"),tf=num("tf"),sup=num("sup");
+if(qe===null||nl===null||!dee||!deh){show("resFrecuencia","<p class='warn'>Faltan Qe, nº de líneas, DEE o DEH.</p>");return;}
+var pp=qe*nl/(dee*deh);
+var html="<p>pp equipo = Qe × líneas ÷ (DEE × DEH) = <span class='big'>"+fmt(pp)+" mm/hr</span></p>";
+if(db!==null&&db>0){var trd=db/pp;html+="<p>TRD (reponer ETC diaria) = DB ÷ pp = <b>"+fmt(trd)+" hr/día</b></p>";
+if(tf!==null&&tf>0){var nsec=tf/trd,nsecAj=Math.ceil(nsec);html+="<p>Nº sectores = TF ÷ TRD = "+fmt(nsec)+" → ajustado <b>"+nsecAj+"</b></p>";
+if(sup!==null){var supSec=sup/nsecAj;html+="<p>Superficie/sector = <b>"+fmt(supSec)+" ha</b></p><p>Caudal/sector = sup./sector × pp ÷ 0,36 = <b>"+fmt(supSec*pp/0.36)+" lt/s</b> ("+fmt(supSec*pp/0.36*60,0)+" lt/min)</p>";}}}
+if(lb!==null&&lb>0){html+="<p>TRD por riego (reponer LN) = LB ÷ pp = <b>"+fmt(lb/pp)+" hr/riego</b></p>";}
+show("resFrecuencia",html);
+}
+
+/* ---------- 4. Pérdidas de carga ---------- */
+var CABEZAL=[
+{nombre:"Hidrociclón",limpio:5.0,sucio:5.0,on:true},
+{nombre:"Filtro de arena",limpio:4.0,sucio:8.0,on:false},
+{nombre:"Filtro de malla",limpio:2.0,sucio:5.0,on:true},
+{nombre:"Filtro de disco",limpio:3.0,sucio:6.0,on:false},
+{nombre:"Inyector Venturi",limpio:8.0,sucio:8.0,on:true},
+{nombre:"Medidor de caudal",limpio:1.5,sucio:1.5,on:true},
+{nombre:"Válvulas y accesorios",limpio:2.0,sucio:2.0,on:true}
+];
+function renderCabezal(){
+var estado=document.getElementById("estadoFiltro").value;
+var html="";
+CABEZAL.forEach(function(c,i){
+var v=estado==="sucio"?c.sucio:c.limpio;
+html+="<label class='check'><input type='checkbox' data-i='"+i+"' "+(c.on?"checked":"")+"> "+c.nombre+" — <b>"+v.toFixed(1)+" m.c.a.</b> ("+estado+")</label>";
+});
+document.getElementById("listaCabezal").innerHTML=html;
+document.querySelectorAll("#listaCabezal input").forEach(function(inp){
+inp.addEventListener("change",function(){CABEZAL[parseInt(this.dataset.i,10)].on=this.checked;actualizarCabezal();});
+});
+actualizarCabezal();
+}
+function actualizarCabezal(){
+var estado=document.getElementById("estadoFiltro").value,total=0;
+CABEZAL.forEach(function(c){if(c.on)total+=estado==="sucio"?c.sucio:c.limpio;});
+document.getElementById("hfCabezalOut").textContent=fmt(total,1);
+}
+document.getElementById("estadoFiltro").addEventListener("change",renderCabezal);
+function calcHW(){
+var q=num("hwQ"),dmm=num("hwD"),c=num("hwC"),L=num("hwL");
+if(q===null||!dmm||!c||L===null){show("resHW","<p class='warn'>Faltan Q, D, C o L.</p>");return;}
+var qms=q/1000,dm=dmm/1000;
+var hf=(10.674/Math.pow(dm,4.871))*Math.pow(qms/c,1.852);
+show("resHW","<p>hf = <b>"+fmt(hf,5)+" m.c.a./m</b></p><p>Pérdida total = hf × L = <b>"+fmt(hf*L)+" m.c.a.</b> ("+fmt(L,0)+" m de PVC, C = "+c+")</p>");
+}
+function calcChristiansen(){
+var N=num("cmN"),hf=num("cmHf");
+if(!N||hf===null){show("resCM","<p class='warn'>Faltan N o hf.</p>");return;}
+var m=1.852;
+var F=1/(m+1)+1/(2*N)+Math.sqrt(m-1)/(6*N*N);
+show("resCM","<p>F de Christiansen = <b>"+fmt(F,3)+"</b></p><p>hfs = hf × F = <b>"+fmt(hf*F)+" m.c.a.</b></p><p><small>Ejemplo DMSR 1.5: N = 65 → F ≈ 0,358.</small></p>");
+}
+function cargarEjemploCabezal(){
+document.getElementById("pEmisor").value=10;document.getElementById("hfLat").value=6;document.getElementById("hfMat").value=4;document.getElementById("valvula").value=3;
+document.getElementById("desnivel").value=0;document.getElementById("hfImp").value=0;document.getElementById("hSuc").value=2.5;document.getElementById("hfSuc").value=0.5;
+document.getElementById("estadoFiltro").value="sucio";
+CABEZAL.forEach(function(c){c.on=(c.nombre==="Filtro de malla"||c.nombre==="Medidor de caudal"||c.nombre==="Válvulas y accesorios");});
+renderCabezal();
+}
+function calcCabezal(){
+var pe=num("pEmisor")||0,lat=num("hfLat")||0,mat=num("hfMat")||0,val=num("valvula")||0,des=num("desnivel")||0;
+var hfCab=parseFloat(document.getElementById("hfCabezalOut").textContent);
+if(isNaN(hfCab))hfCab=0;
+var cabezal=pe+lat+mat+val+des+hfCab;
+var imp=num("hfImp")||0,hs=num("hSuc")||0,hfs=num("hfSuc")||0;
+var adt=cabezal+imp+des+hs+hfs;
+show("resCabezal","<p>Presión de cabezal = <span class='big'>"+fmt(cabezal,1)+" m.c.a.</span> (≈ "+fmt(cabezal/10.2,2)+" bar)</p>"
++"<p>ADT = cabezal + impulsión + desnivel + succión = <b>"+fmt(adt,1)+" m.c.a.</b></p>"
++"<p><small>Desglose cabezal: emisor "+pe+" + laterales "+lat+" + matrices "+mat+" + válvula "+val+" + desnivel "+des+" + cabezal ("+document.getElementById("estadoFiltro").value+") "+fmt(hfCab,1)+".</small></p>");
+document.getElementById("bADT").value=fmt(adt,1);
+}
+
+/* ---------- 5. Bombas ---------- */
+var BOMBAS=[
+{modelo:"CP 160A",qmin:50,qmax:240,hmin:42,hmax:26,uso:"Agrícola / civil / industrial"},
+{modelo:"CP 210B",qmin:50,qmax:270,hmin:53,hmax:34,uso:"—"},
+{modelo:"F 50/160B",qmin:300,qmax:1100,hmin:32,hmax:21,uso:"Industrial"},
+{modelo:"F 50/250A",qmin:300,qmax:1000,hmin:85,hmax:73,uso:"Agrícola / industrial"},
+{modelo:"F 32/250B",qmin:100,qmax:500,hmin:87,hmax:70,uso:"Industrial"},
+{modelo:"F 65/160A",qmin:600,qmax:2400,hmin:40.5,hmax:28,uso:"Agrícola / industrial"}
+];
+var MOTORES=[5.5,7.5,11,15,18.5,22,30,37,45,55];
+function cargarEjemploBomba(){
+document.getElementById("bQ").value=19.8;document.getElementById("bADT").value=34;
+document.getElementById("altitud").value="10.33";document.getElementById("pv").value=0.24;
+document.getElementById("hs").value=3;document.getElementById("hfSucB").value=0.8;
+}
+function renderTablaBombas(res){
+var q=num("bQ"),adt=num("bADT");
+var qmin=q!==null?q*60:null;
+var html="<tr><th>Modelo</th><th>Caudal (lt/min)</th><th>Altura placa (m)</th><th>Uso</th><th>¿Calza?</th></tr>";
+BOMBAS.forEach(function(b){
+var calza="—",cls="";
+if(qmin!==null&&adt!==null){
+var enQ=qmin>=b.qmin&&qmin<=b.qmax;
+var hEst=b.hmin-(b.hmin-b.hmax)*((qmin-b.qmin)/(b.qmax-b.qmin));
+var ok=enQ&&hEst>=adt;
+calza=ok?"<span class='pill pill-ok'>Sí</span>":"<span class='pill pill-no'>No</span>";
+if(!enQ)calza+="<br><small>Q fuera de rango</small>";
+else if(hEst<adt)calza+="<br><small>Altura est. ≈ "+fmt(hEst,1)+" m &lt; ADT</small>";
+else calza+="<br><small>Altura est. ≈ "+fmt(hEst,1)+" m</small>";
+}
+html+="<tr><td><b>"+b.modelo+"</b></td><td>"+b.qmin+"–"+b.qmax+"</td><td>"+b.hmin+"–"+b.hmax+"</td><td>"+b.uso+"</td><td>"+calza+"</td></tr>";
+});
+document.getElementById("tablaBombas").innerHTML=html;
+}
+function calcBombas(){
+var q=num("bQ"),adt=num("bADT"),etaM=num("etaM"),etaB=num("etaB");
+if(q===null||adt===null){show("resBombas","<p class='warn'>Faltan Q de diseño o ADT.</p>");return;}
+var hp=null,phid=null,peje=null,motor=null;
+if(etaM&&etaB){hp=q*adt/(75*etaM*etaB);phid=9.81*(q/1000)*adt;peje=phid/etaB;var pm=peje*1.10;motor=MOTORES.find(function(m){return m>=pm;})||"sobre 55 kW — sin dato verificado en la lista";}
+var patm=num("altitud"),pv=num("pv"),hs=num("hs"),hfs=num("hfSucB"),npshr=num("npshr"),margen=num("margen");
+var npshd=(patm!==null&&pv!==null&&hs!==null&&hfs!==null)?patm-pv-hs-hfs:null;
+var html="<p>Potencia (HP) = Q × H ÷ (75 × ηM × ηB) = <b>"+fmt(hp,1)+" HP</b> ("+fmt(hp*0.75,1)+" kW)</p>"
++"<p>P hidráulica = 9,81 × Q × H = <b>"+fmt(phid)+" kW</b> &nbsp;·&nbsp; P al eje = P hid ÷ ηB = <b>"+fmt(peje)+" kW</b></p>"
++"<p>Motor comercial (+10%): <b>"+(motor===null?"—":motor+" kW")+"</b> <small>(lista 5,5–55 kW)</small></p>";
+if(npshd!==null){
+html+="<p>NPSH disponible = Patm − Pv − hs − hf succión = <b>"+fmt(npshd)+" m</b></p>";
+if(npshr!==null){var mg=npshd-npshr;var ok=mg>=(margen||0.5);
+html+="<p>Margen = NPSHd − NPSHr = <b>"+fmt(mg)+" m</b> — <span class='"+(ok?"ok":"warn")+"'>"+(ok?"Cumple el margen exigido ("+margen+" m)":"NO cumple el margen exigido ("+margen+" m)")+"</span></p>";}
+else{html+="<p><small>Falta el NPSHr (dato del fabricante, por modelo y caudal) para verificar el margen.</small></p>";}
+}else{html+="<p><small>Para el NPSH faltan Patm, Pv, hs o pérdidas en succión.</small></p>";}
+html+="<p><small>El filtro de la tabla usa solo el rango de placa y una interpolación lineal entre sus extremos (aproximación). Verificar el punto real en la curva oficial Koslan antes de comprar.</small></p>";
+show("resBombas",html);
+renderTablaBombas();
+}
+
+/* ---------- 6. Datos de campo (localStorage) ---------- */
+function leerCampo(){
+try{return JSON.parse(localStorage.getItem("riegoOficialCampo")||"[]");}catch(e){return [];}
+}
+function listarCampo(){
+var datos=leerCampo();
+var html=datos.length?"<h3>Guardados ("+datos.length+")</h3>":"<p><small>Sin datos guardados todavía en este navegador.</small></p>";
+datos.forEach(function(d,i){
+html+="<div class='result'><p><b>"+(d.nombre||"Parcela sin nombre")+"</b> — "+(d.cultivo||"—")+" · "+(d.etapa||"")+"</p>"
++"<p><small>ETo "+(d.eto??"—")+" mm/día · Kc "+[d.kc0,d.kc1,d.kc2,d.kc3].map(function(v){return v??"—";}).join(" / ")+" · Da "+(d.da??"—")+" · CC "+(d.cc??"—")+"% · PMP "+(d.pmp??"—")+"% · Prof. "+(d.prof??"—")+" mm · AFA "+(d.afa??"sin dato")+" mm</small></p>"
++"<p><small>"+(d.notas||"")+"</small></p>"
++"<button class='btn-sm btn2' onclick='usarCampo("+i+")'>Usar en calculadoras</button>"
++"<button class='btn-sm btn2' onclick='borrarCampo("+i+")'>Eliminar</button></div>";
+});
+document.getElementById("listaCampo").innerHTML=html;
+}
+function guardarCampo(){
+var d={nombre:document.getElementById("cNombre").value.trim(),cultivo:document.getElementById("cCultivo").value.trim(),eto:num("cEto"),etapa:document.getElementById("cEtapa").value,kc0:num("cKc0"),kc1:num("cKc1"),kc2:num("cKc2"),kc3:num("cKc3"),da:num("cDa"),cc:num("cCc"),pmp:num("cPmp"),prof:num("cProf"),afa:num("cAfa"),notas:document.getElementById("cNotas").value.trim(),fecha:new Date().toISOString().slice(0,10)};
+if(!d.nombre&&!d.cultivo){alert("Pon al menos un nombre de parcela o un cultivo.");return;}
+var datos=leerCampo();datos.push(d);
+localStorage.setItem("riegoOficialCampo",JSON.stringify(datos));
+listarCampo();
+}
+function borrarCampo(i){var datos=leerCampo();datos.splice(i,1);localStorage.setItem("riegoOficialCampo",JSON.stringify(datos));listarCampo();}
+function usarCampo(i){
+var d=leerCampo()[i];if(!d)return;
+if(d.eto!==null){document.getElementById("etoValor").value=d.eto;document.getElementById("etoUnidad").value="dia";}
+["kc0","kc1","kc2","kc3"].forEach(function(k,j){var v=d["kc"+j];if(v!==null)document.getElementById(k).value=v;});
+if(d.da!==null)document.getElementById("da").value=d.da;
+if(d.cc!==null)document.getElementById("cc").value=d.cc;
+if(d.pmp!==null)document.getElementById("pmp").value=d.pmp;
+if(d.prof!==null)document.getElementById("psProf").value=d.prof;
+if(d.afa!==null)document.getElementById("afa").value=d.afa;
+document.getElementById("cultivo").value="personalizado";
+document.getElementById("cultivoNota").textContent="Datos de campo cargados desde: "+(d.nombre||d.cultivo||"parcela guardada")+". Revísalos antes de calcular.";
+window.location.hash="#demanda";window.scrollTo(0,0);
+}
+function exportarCampo(){
+var datos=leerCampo();
+var blob=new Blob([JSON.stringify(datos,null,2)],{type:"application/json"});
+var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="riego-oficial-chile-datos-campo.json";a.click();
+URL.revokeObjectURL(a.href);
+}
+
+/* ---------- Init ---------- */
+renderCabezal();
+renderTablaBombas();
+listarCampo();
+</script>
+</body>
+</html>
